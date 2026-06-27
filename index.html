@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>词汇花园 Words · 游戏化系统设计 | 叶羽</title>
+  <meta name="description" content="词汇花园：Core Loop + Meta Loop 解耦的背单词养成小程序。系统策划向作品说明，体验版可扫码。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f7f9f6;
+      --surface: #ffffff;
+      --text: #1a2e1a;
+      --muted: #5c6b5c;
+      --accent: #2d6a4f;
+      --accent-light: #d8f3dc;
+      --border: #e2ebe0;
+      --surface-soft: #eef5ee;
+      --shadow: 0 8px 30px rgba(45, 106, 79, 0.08);
+      --font-body: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-heading: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 16px;
+    }
+
+    h1, h2, h3, h4, .section-label, .toc-title {
+      font-family: var(--font-heading);
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    strong { font-weight: 600; }
+
+    html { scroll-behavior: smooth; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .page-layout {
+      display: grid;
+      grid-template-columns: 152px minmax(0, 1fr);
+      gap: 40px;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+      align-items: start;
+    }
+
+    .main { min-width: 0; }
+
+    /* 左侧目录 */
+    .toc {
+      position: sticky;
+      top: 28px;
+      padding-top: 56px;
+    }
+
+    .toc-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .toc ul {
+      list-style: none;
+    }
+
+    .toc li {
+      margin-bottom: 4px;
+    }
+
+    .toc a {
+      display: block;
+      padding: 5px 0 5px 10px;
+      border-left: 2px solid transparent;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .toc a:hover {
+      color: var(--text);
+      text-decoration: none;
+      border-left-color: var(--border);
+    }
+
+    .toc a.is-active {
+      color: var(--text);
+      font-weight: 600;
+      border-left-color: var(--text);
+      background: var(--accent-light);
+    }
+
+    @media (min-width: 901px) {
+      .toc a.is-active {
+        background: transparent;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .page-layout {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      .toc {
+        position: static;
+        padding: 20px 0 0;
+        margin-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 16px;
+      }
+      .toc ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+      }
+      .toc li { margin-bottom: 0; }
+      .toc a {
+        padding: 4px 8px;
+        border-left: none;
+        border-radius: 6px;
+        font-size: 12px;
+      }
+      .toc a.is-active {
+        background: var(--accent-light);
+      }
+    }
+
+    [id] { scroll-margin-top: 20px; }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 48px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-inner {
+      display: grid;
+      grid-template-columns: 1fr 200px;
+      gap: 40px;
+      align-items: start;
+    }
+
+    @media (max-width: 720px) {
+      .hero-inner {
+        grid-template-columns: 1fr;
+      }
+      .hero-qr { justify-self: center; }
+    }
+
+    .hero-qr {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 20px 16px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-qr img {
+      display: block;
+      width: 160px;
+      height: 160px;
+      margin: 0 auto;
+      border-radius: 8px;
+    }
+
+    .hero-qr-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .badge {
+      font-family: var(--font-body);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-light);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    h1 {
+      font-size: clamp(28px, 5vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .subtitle,
+    .hero-loop,
+    .hero-flow {
+      font-size: 16px;
+      max-width: 520px;
+      line-height: 1.65;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .hero-loop {
+      font-weight: 600;
+    }
+
+    .hero-flow {
+      margin-bottom: 0;
+    }
+
+    /* Sections */
+    section {
+      padding: 48px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    section:last-of-type { border-bottom: none; }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 24px 0 12px;
+    }
+
+    h3:first-of-type { margin-top: 20px; }
+
+    p { margin-bottom: 14px; }
+    p:last-child { margin-bottom: 0; }
+
+    .muted { color: var(--muted); font-size: 14px; }
+
+    .section-list {
+      padding-left: 20px;
+      margin: 8px 0 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .section-list li { margin-bottom: 8px; }
+    .section-list li:last-child { margin-bottom: 0; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      box-shadow: var(--shadow);
+    }
+
+    .card.highlight {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, #f0faf2 0%, #fff 100%);
+    }
+
+    .card h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.65;
+      margin: 12px 0 16px;
+    }
+
+    .info-table td:first-child {
+      font-weight: 600;
+      width: 28%;
+      min-width: 72px;
+      vertical-align: top;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-soft);
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    td { color: var(--text); }
+
+    /* Loop diagram */
+    .loop-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: stretch;
+      margin: 24px 0;
+    }
+
+    @media (max-width: 640px) {
+      .loop-grid { grid-template-columns: 1fr; }
+      .loop-arrow { text-align: center; padding: 8px 0; }
+    }
+
+    .loop-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .loop-box h4 {
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .loop-box ul {
+      padding-left: 18px;
+      font-size: 14px;
+    }
+
+    .loop-box li { margin-bottom: 6px; }
+
+    .loop-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Decision list */
+    ol.decisions {
+      padding-left: 20px;
+      margin: 12px 0;
+    }
+
+    ol.decisions li {
+      margin-bottom: 10px;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    ol.decisions strong { font-weight: 600; }
+
+    /* Screenshots */
+    .screenshots {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    @media (max-width: 720px) {
+      .screenshots { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 420px) {
+      .screenshots { grid-template-columns: 1fr; }
+    }
+
+    .shot {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .shot img {
+      display: block;
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      object-position: top center;
+      background: #f4f6f4;
+    }
+
+    .shot figcaption {
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      border-top: 1px solid var(--border);
+      line-height: 1.4;
+    }
+
+    /* Footer */
+    footer {
+      padding: 40px 0 20px;
+      font-size: 14px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .tag-inline {
+      display: inline-block;
+      font-size: 12px;
+      padding: 2px 8px;
+      background: var(--accent-light);
+      border-radius: 4px;
+      color: var(--text);
+      font-weight: 500;
+      margin-right: 4px;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="page-layout">
+    <nav class="toc" aria-label="页面目录">
+      <div class="toc-title">目录</div>
+      <ul>
+        <li><a href="#top">概览</a></li>
+        <li><a href="#try">扫码体验</a></li>
+        <li><a href="#background">市场与参考</a></li>
+        <li><a href="#solution">核心循环</a></li>
+        <li><a href="#features">系统与数值</a></li>
+        <li><a href="#scope">版本边界</a></li>
+        <li><a href="#validation">验证与边界</a></li>
+        <li><a href="#about">关于作者</a></li>
+      </ul>
+    </nav>
+
+    <div class="main">
+
+    <header class="hero" id="top">
+      <div class="hero-inner">
+        <div class="hero-main">
+          <div class="badge-row">
+            <span class="badge">Vibe Coding</span>
+            <span class="badge">规则引擎</span>
+            <span class="badge">微信小程序</span>
+            <span class="badge">个人项目</span>
+          </div>
+          <h1>词汇花园 Words</h1>
+          <p class="subtitle">
+            <strong>核心体验：</strong>在自己的小花园里，用背单词换来的 💧☀️ 把花养大、收进图鉴——Cozy 治愈向，无考试课表压力。
+          </p>
+          <p class="hero-loop">
+            Core Loop：答题 → 得资源 → 养护 → 成长 / 收获 → 想再开一轮
+          </p>
+          <p class="hero-flow">
+            <strong>设计目标：</strong>即时可见的成长反馈，能否降低再次打开学习的摩擦（非连胜 / 非「今日欠复习」驱动）。
+          </p>
+        </div>
+        <aside class="hero-qr" id="try">
+          <img src="assets/qrcode.png" alt="词汇花园 Words 体验版小程序码" width="160" height="160" />
+          <p class="hero-qr-note">体验版 · 7 月 4 日前有效</p>
+        </aside>
+      </div>
+    </header>
+
+    <!-- 01 市场 -->
+    <section id="background">
+      <div class="section-label">01 · 市场与参考</div>
+      <h2>赛道在卷什么</h2>
+      <p>
+        立项前走查 <strong>百词斩、扇贝、墨墨、不背单词、万词王</strong> 及游戏化向 <strong>奶酪单词、多邻国</strong>。共性是词书 / 题型 / 复习计划堆叠；游戏化多绑 <strong>每日任务、连胜（streak）、宠物胁迫</strong>，学习难度易被 Meta 进度绑架。
+      </p>
+      <h3>本项目的系统差异</h3>
+      <ul class="section-list">
+        <li><strong>Core / Meta 解耦</strong> — 主循环产出 💧☀️，Meta 循环消耗资源养花园；出题 Stage 不因「想养花」被改简单</li>
+        <li><strong>低压力动机</strong> — 无 streak、无「今日待复习 N 个」；每轮 10 词，随时可停</li>
+        <li><strong>成长反馈前置</strong> — 四阶段换图 + 图鉴收集；正反馈是「花长大了」，不是又欠 87 个词</li>
+        <li><strong>Scope 克制</strong> — 单一柯林斯词流，不做词书矩阵 / 社交 / 内购</li>
+      </ul>
+      <h3>设计目标（MVP）</h3>
+      <table class="info-table">
+        <tr>
+          <th>维度</th>
+          <th>说明</th>
+        </tr>
+        <tr>
+          <td>体验目标</td>
+          <td>验证「零计划压力 + 可视化 Meta 成长」能否让人<strong>愿意开第二轮</strong></td>
+        </tr>
+        <tr>
+          <td>交付标准</td>
+          <td>Core Loop → 资源 → Meta Loop → 图鉴 <strong>闭环可玩</strong>，规则可配置、已实现为小程序</td>
+        </tr>
+        <tr>
+          <td>非目标</td>
+          <td>不做增长 / 商业化 / 社交；<strong>不宣称 DAU、留存结论</strong>（未推广）</td>
+        </tr>
+      </table>
+    </section>
+
+    <!-- 02 核心循环 -->
+    <section id="solution">
+      <div class="section-label">02 · 核心循环</div>
+      <h2>Core Loop × Meta Loop</h2>
+      <p class="muted">两条循环用 💧☀️ 单向连接；<strong>难度与数值分表管理</strong>，避免 Meta 绑架 Core。</p>
+
+      <div class="loop-grid">
+        <div class="loop-box">
+          <h4>Core Loop · 主动线（背单词）</h4>
+          <ul>
+            <li>每轮 10 词 · 柯林斯 5–3 星约 3000 词</li>
+            <li>Stage 0→5 认知递进（四选一 → 拼写）</li>
+            <li>间隔复习后台自动排词，前台无「欠债 UI」</li>
+            <li><strong>产出</strong>：💧（新词）/ ☀️（复习）· 掌握 +50 ☀️</li>
+          </ul>
+        </div>
+        <div class="loop-arrow">💧 ☀️<br />单向</div>
+        <div class="loop-box">
+          <h4>Meta Loop · 养成线（花园）</h4>
+          <ul>
+            <li>6 槽位（2×3）· 4 种花 · 养料 32→120 递进</li>
+            <li>成对养护（💧+☀️ 同扣）→ 4 阶成长 → 可收获</li>
+            <li><strong>消耗</strong>：资源浇花 · <strong>收集</strong>：图鉴 +1</li>
+            <li>不反向修改 Core 难度</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card highlight">
+        <h3>三条关键系统设计</h3>
+        <ol class="decisions">
+          <li><strong>资源 1:1 产出</strong> — 答对即得 💧/☀️，做多得多；无递减、无课表债感</li>
+          <li><strong>成对养护门槛</strong> — 💧☀️ 须齐才升阶，保证 Core 两侧内容都被练到</li>
+          <li><strong>会话边界</strong> — 当日可续局；跨日丢弃未完成轮，控制状态复杂度</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 03 系统 -->
+    <section id="features">
+      <div class="section-label">03 · 系统与数值</div>
+      <h2>经济 · 成长 · 结构</h2>
+
+      <h3>界面结构（3 Tab）</h3>
+      <p><span class="tag-inline">花园</span> Meta 主舞台 + 开始学习入口 →
+         <span class="tag-inline">收藏册</span> 图鉴收集 →
+         <span class="tag-inline">我的</span> 进度与设置</p>
+
+      <h3>Core 侧（主动线）</h3>
+      <table class="info-table">
+        <tr><th>系统</th><th>规则要点</th></tr>
+        <tr><td>词库</td><td>柯林斯 5–3 星 · 约 3000 词 · 非考试词书矩阵</td></tr>
+        <tr><td>局内节奏</td><td>10 词 / 轮 · 无限续轮</td></tr>
+        <tr><td>难度曲线</td><td>Stage 0–5（识别 → 拼写）</td></tr>
+        <tr><td>复习调度</td><td>间隔重复后台运行 · 用户无感知队列</td></tr>
+      </table>
+
+      <h3>Meta 侧（养成线 · 经济）</h3>
+      <table class="info-table">
+        <tr><th>系统</th><th>规则要点</th></tr>
+        <tr><td>槽位</td><td>6 槽同时养成 · 4 种花差异化成本</td></tr>
+        <tr><td>成长</td><td>成对扣料 ×4 次升阶 · 即时换图</td></tr>
+        <tr><td>产销</td><td>资源<strong>仅</strong>来自 Core · 无付费注入 · 无商城</td></tr>
+        <tr><td>收集</td><td>收获 → 图鉴永久记录 · 驱动长期 Meta 目标</td></tr>
+      </table>
+
+      <h3>流程截图</h3>
+      <p class="muted">Meta 主舞台 → 养护 → Core 答题 → 图鉴收集</p>
+      <div class="screenshots">
+        <figure class="shot">
+          <img src="assets/screenshot-garden.png" alt="词汇花园 · 花园首页 Hero 与开始学习入口" loading="lazy" />
+          <figcaption>Meta · 花园主舞台</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/screenshot-care.png" alt="词汇花园 · 养护弹层" loading="lazy" />
+          <figcaption>Meta · 成对养护</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/screenshot-study.png" alt="词汇花园 · Core Loop 答题" loading="lazy" />
+          <figcaption>Core · 每轮 10 词</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/screenshot-collection.png" alt="词汇花园 · 图鉴" loading="lazy" />
+          <figcaption>收集 · 图鉴</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 04 Scope -->
+    <section id="scope">
+      <div class="section-label">04 · 版本边界</div>
+      <h2>MVP 做什么 · 不做什么</h2>
+      <p class="muted">优先验证「单人是否愿意开第二轮」，再扩展社交与商业化。</p>
+      <table>
+        <tr>
+          <th>MVP 内</th>
+          <th>MVP 外</th>
+        </tr>
+        <tr>
+          <td>Core + Meta 双循环跑通</td>
+          <td>社交 / 排行榜 / 好友</td>
+        </tr>
+        <tr>
+          <td>4 种花 + 图鉴收集</td>
+          <td>付费 / 内购 / 商城</td>
+        </tr>
+        <tr>
+          <td>Stage 递进 + 后台间隔复习</td>
+          <td>连胜 streak · 「今日计划」压迫 UI</td>
+        </tr>
+        <tr>
+          <td>微信小程序已上线 · 可扫码体验</td>
+          <td>轮次大奖 / 答错安慰奖（防 scope 膨胀）</td>
+        </tr>
+      </table>
+    </section>
+
+    <!-- 05 验证 -->
+    <section id="validation">
+      <div class="section-label">05 · 验证与边界</div>
+      <h2>当前验证了什么 · 还没有什么</h2>
+
+      <table class="info-table">
+        <tr><th>维度</th><th>说明</th></tr>
+        <tr>
+          <td>已验证</td>
+          <td>Core / Meta 闭环在小程序内完整可玩（策划 → 规则 → 上线）；49 项规则自动化校验；MVP 范围与策划案一致</td>
+        </tr>
+        <tr>
+          <td>本阶段重点</td>
+          <td>游戏化玩法——Core / Meta 解耦、资源产销、低压力 Meta 能否驱动第二轮；<strong>不</strong>与竞品比词书厚度或题型数量</td>
+        </tr>
+        <tr>
+          <td>内容边界</td>
+          <td>柯林斯 5–3 星约 3000 词 + Stage 0–5；无多考试词书、影视例句等；MVP 取舍，当前不验证「内容够不够卷」</td>
+        </tr>
+        <tr>
+          <td>数据边界</td>
+          <td>暂未推广，无规模化留存 / DAU；体验目标需推广后按 cohort 观测</td>
+        </tr>
+      </table>
+
+      <h3>若进入运营阶段，优先看这些</h3>
+      <table class="info-table">
+        <tr><th>指标</th><th>对应设计意图</th></tr>
+        <tr><td>首次 → 完成第 1 轮</td><td>Core Loop 是否够顺、打开即走是否减少</td></tr>
+        <tr><td>当日第 2 轮启动率</td><td>「做多得多」动机是否成立</td></tr>
+        <tr><td>7 日内 ≥3 天打开</td><td>轻量 Meta 驱动，非课表型留存</td></tr>
+      </table>
+    </section>
+
+    <!-- 06 作者 -->
+    <section id="about">
+      <div class="section-label">06 · 关于作者</div>
+      <h2>我在这个项目里做了什么</h2>
+      <p>
+        独立承担 <strong>系统设计（Core / Meta / 经济）</strong>、规则文档、数值配置与微信小程序实现。
+        玩法为<strong>规则驱动</strong>，不依赖 LLM 出题。
+      </p>
+      <table class="info-table">
+        <tr><th>产出</th><th>工具 / 方式</th></tr>
+        <tr><td>UI · 交互</td><td>Figma 原型与视觉定稿</td></tr>
+        <tr><td>小程序代码</td><td>Cursor · Vibe Coding 迭代实现</td></tr>
+        <tr><td>美术资产</td><td>Lovart 出图 + 手工筛选、整理与切图</td></tr>
+      </table>
+      <p class="muted">
+        体验版见页首二维码 · 欢迎从「开一轮 → 养护 → 收进图鉴」走完整循环。
+      </p>
+    </section>
+
+    <footer>
+      词汇花园 Words · 最后更新 2026
+    </footer>
+
+    </div>
+  </div>
+  <script>
+    (function () {
+      var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+      var sections = tocLinks.map(function (link) {
+        return document.querySelector(link.getAttribute('href'));
+      }).filter(Boolean);
+
+      function setActive(id) {
+        tocLinks.forEach(function (link) {
+          var active = link.getAttribute('href') === '#' + id;
+          link.classList.toggle('is-active', active);
+          if (active) link.setAttribute('aria-current', 'true');
+          else link.removeAttribute('aria-current');
+        });
+      }
+
+      function updateActive() {
+        var offset = window.scrollY + window.innerHeight * 0.28;
+        var current = sections[0];
+        for (var i = 0; i < sections.length; i++) {
+          if (sections[i].offsetTop <= offset) current = sections[i];
+        }
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          current = sections[sections.length - 1];
+        }
+        setActive(current.id);
+      }
+
+      tocLinks.forEach(function (link) {
+        link.addEventListener('click', function (e) {
+          var target = document.querySelector(link.getAttribute('href'));
+          if (!target) return;
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          history.replaceState(null, '', link.getAttribute('href'));
+          setActive(target.id);
+        });
+      });
+
+      window.addEventListener('scroll', updateActive, { passive: true });
+      window.addEventListener('resize', updateActive, { passive: true });
+      updateActive();
+    })();
+  </script>
+</body>
+</html>
