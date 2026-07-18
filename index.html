@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>词汇花园 Words · 游戏化系统设计 | 叶羽</title>
-  <meta name="description" content="词汇花园：Core Loop + Meta Loop 解耦的背单词养成小程序。系统策划向作品说明，体验版可扫码。" />
+  <meta name="description" content="词汇花园：Core Loop + Meta Loop 解耦的背单词养成小程序。系统策划向作品说明。" />
   <style>
     :root {
       --bg: #f7f9f6;
@@ -145,40 +145,9 @@
 
     .hero-inner {
       display: grid;
-      grid-template-columns: 1fr 200px;
+      grid-template-columns: 1fr;
       gap: 40px;
       align-items: start;
-    }
-
-    @media (max-width: 720px) {
-      .hero-inner {
-        grid-template-columns: 1fr;
-      }
-      .hero-qr { justify-self: center; }
-    }
-
-    .hero-qr {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px 20px 16px;
-      text-align: center;
-      box-shadow: var(--shadow);
-    }
-
-    .hero-qr img {
-      display: block;
-      width: 160px;
-      height: 160px;
-      margin: 0 auto;
-      border-radius: 8px;
-    }
-
-    .hero-qr-note {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 12px;
-      line-height: 1.5;
     }
 
     .badge-row {
@@ -445,7 +414,6 @@
       <div class="toc-title">目录</div>
       <ul>
         <li><a href="#top">概览</a></li>
-        <li><a href="#try">扫码体验</a></li>
         <li><a href="#background">市场与参考</a></li>
         <li><a href="#solution">核心循环</a></li>
         <li><a href="#features">系统与数值</a></li>
@@ -477,10 +445,6 @@
             <strong>设计目标：</strong>即时可见的成长反馈，能否降低再次打开学习的摩擦（非连胜 / 非「今日欠复习」驱动）。
           </p>
         </div>
-        <aside class="hero-qr" id="try">
-          <img src="assets/qrcode.png" alt="词汇花园 Words 体验版小程序码" width="160" height="160" />
-          <p class="hero-qr-note">体验版 · 7 月 4 日前有效</p>
-        </aside>
       </div>
     </header>
 
@@ -630,7 +594,7 @@
           <td>连胜 streak · 「今日计划」压迫 UI</td>
         </tr>
         <tr>
-          <td>微信小程序已上线 · 可扫码体验</td>
+          <td>微信小程序已上线</td>
           <td>轮次大奖 / 答错安慰奖（防 scope 膨胀）</td>
         </tr>
       </table>
@@ -685,7 +649,7 @@
         <tr><td>美术资产</td><td>Lovart 出图 + 手工筛选、整理与切图</td></tr>
       </table>
       <p class="muted">
-        体验版见页首二维码 · 欢迎从「开一轮 → 养护 → 收进图鉴」走完整循环。
+        欢迎从「开一轮 → 养护 → 收进图鉴」走完整循环。
       </p>
     </section>
 
